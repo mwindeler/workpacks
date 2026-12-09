@@ -255,6 +255,10 @@ svg.chart{width:100%;height:auto;display:block;background:var(--surface);border:
 .pfx td{white-space:nowrap} .pfx td.pfd{white-space:normal;min-width:180px} .pfx td.c,.pfx th.c{text-align:center} .pfx .lt{color:var(--late);font-weight:700} .pfx .pfn{font-size:12px;color:var(--muted)}
 .pfx th.grp{white-space:nowrap;border-bottom-width:3px}
 /* prefab report additions */
+.pfopts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 8px}.pfopts .lbl{margin:0}.pfopts select{max-width:320px}
+.pfud tr.udh td{background:var(--chip);border-top:2px solid var(--ink);font-size:14px;padding:6px}.pfud tr.udh td.r{text-align:right;color:var(--muted);font-size:12.5px}
+.pfud tr.udh .pfl{font-size:11px}.pfud td.pfwhy{white-space:normal;min-width:240px}.pfud td.pfd{min-width:220px}
+@media print{ .pfud tr.udh{break-after:avoid} }
 .pfh{font-family:var(--display);font-size:22px;text-transform:uppercase;letter-spacing:.4px;margin:18px 0 6px}
 .pfnote{margin:4px 0 6px;font-size:13px}
 .psts5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
@@ -1715,7 +1719,10 @@ function pfAcceptSub(sid){
     .catch(function(e){ S.saving=false; toast(e.message||'Could not save'); rerender(); });
 }
 function repPrefab(){
-  var R=S.rep, base=pfItems().filter(function(it){ return R.resp==='All'||it.lead===R.resp; });
+  var R=S.rep, all=pfItems(), base=all.filter(function(it){ return R.resp==='All'||it.lead===R.resp; }), ud=udList();
+  var opt='<div class="noprint pfopts"><label class="lbl" for="pfud">Items</label>'+sel('pfud','pfud',[['all','All items ('+base.length+')'],['ud','Critical to undocking only ('+base.filter(function(it){ return ud.indexOf(it.wp)>=0; }).length+')']],R.pfud?'ud':'all')+
+    '<label style="display:flex;gap:8px;align-items:center;font-size:16px;margin:6px 0"><input type="checkbox" data-act="pfhide"'+(R.pfhide?' checked':'')+' style="width:22px;height:22px">Hide installed items</label></div>';
+  if(R.pfud) return '<section class="trep">'+opt+repPrefabUD(base.filter(function(it){ return ud.indexOf(it.wp)>=0; }),all)+'</section>';
   var rows=base.map(function(it){ return [it,pfInfo(it)]; }).filter(function(x){ return !R.pfhide||!x[1].inst; }).sort(pfSort), c=pfCounts(base);
   var mark=pfMark, sep=false;
   var body=rows.map(function(x){ var it=x[0], i=x[1], pre='';
@@ -1724,19 +1731,53 @@ function repPrefab(){
       '<td class="c">'+(pfOnCalc(it)?'<i class="pfcalc">'+fmt(pfOn(it))+'</i>':fmt(it.onsite))+'</td><td class="c"><b>'+fmt(it.install)+'</b></td><td class="c'+(i.slip>0?' lt':'')+'">'+(i.fc?fmt(i.fc):'')+'</td>'+
       PF_ST.map(function(st,k){ return '<td class="c'+(k===0?' gs':'')+'">'+mark(pfVal(it,st))+'</td>'; }).join('')+
       '<td>'+pfFlagHtml(i)+(i.whyTxt?'<span class="pfn"> '+esc(i.whyTxt)+'</span>':'')+(i.note?'<div class="pfn">Note: '+esc(i.note)+'</div>':'')+'</td></tr>'; }).join('');
-  return '<section class="trep">'+
+  return '<section class="trep">'+opt+
     '<div class="ttop"><div><div class="reye">'+esc((S.prefab&&S.prefab.source)||'Structural prefab')+'</div><h1>Structural prefabrication – status vs install date'+(R.resp==='All'?'':' – '+esc(R.resp))+'</h1>'+
       '<div class="rmeta">In tracker order, installed items last · '+esc(stamp())+'</div>'+
       '<div class="tkp"><div><b>'+c.n+'</b>items</div><div class="lt"><b>'+c.B+'</b>behind</div><div><b>'+c.R+'</b>at risk</div><div><b>'+c.O+'</b>on track</div><div><b>'+c.I+'</b>installed</div><div><b>'+c.soon+'</b>install in 14 days</div></div></div>'+
       '<div class="tlg"><div><span class="tm C">✓</span>Complete</div><div><span class="tm P">IP</span>In progress</div><div><span class="tm N"></span>Not started</div><div><span class="tm X">N/A</span>Coating not needed before install</div><div><span class="tdt lt">21 Nov</span>Yard forecast later than planned on site</div><div><i class="pfcalc">17 Nov</i>On site = install − 1 day (no date in tracker)</div>'+
       '<div style="grid-column:1/-1;display:block">Status rules (days to install): Behind – not on site by the install date, install not started by the install date, or prefab not complete at 14 days or less. At risk – prefab not complete at 21 days or less, procurement not complete at 30 days or less, coatings not started at 7 days or less (not for N/A).</div></div></div>'+pfTiles(base)+
-    '<label class="noprint" style="display:flex;gap:8px;align-items:center;font-size:16px;margin:6px 0"><input type="checkbox" data-act="pfhide"'+(R.pfhide?' checked':'')+' style="width:22px;height:22px">Hide installed items</label>'+
     '<div class="scroll"><table class="tmx pfx"><thead><tr><th>Item</th><th>Drawing</th><th>Description</th><th>WP</th><th>Lead</th><th class="c">On site</th><th class="c">Install</th><th class="c">Yard forecast</th>'+
       PF_ST.map(function(st,k){ return '<th class="c grp g0'+(k===0?' gs':'')+'">'+esc(st)+'</th>'; }).join('')+'<th>Status / reason</th></tr></thead><tbody>'+(body||'<tr><td colspan="14">No items.</td></tr>')+'</tbody></table></div>'+
     pfCritBlock(base)+pfRunBlock(base)+pfLookBlock(base)+'</section>';
 }
 /* ---------- prefab report: stage tiles, critical items, run-down per stage, install look-ahead ---------- */
 var PF_RULE={'Procurement':'install − 30 days','Prefab':'before coating starts (install − 9 days); N/A coating: install − 2 days','Coatings':'1 day before on site (install − 2 days)','On site':'planned on site (install − 1 day if blank)','Installed':'install date'};
+var UD_DEFAULT='5000-0001 5000-0003 5000-0004 5000-0005 5000-0006 5000-0012 5000-0013 5000-0014 5000-0015 5000-0016 5000-0018 5000-0020 5000-0021 5000-0022 5000-0023 5000-0024 5200-0003 5300-0001 5500-0010 6100-0001 7300-0002 7300-0003 8300-0003 8400-0001 8700-0001 9000-0002 9100-0003 9100-0004 9100-0007 9100-0008 9100-0009 9100-0013 9400-0005 9400-0006 9400-0008'.split(' ');
+function udList(){ return (S.prefab&&Array.isArray(S.prefab.ud))?S.prefab.ud:UD_DEFAULT; }
+function udParse(txt){ var seen={}, out=[]; (String(txt||'').match(/\d{4}-\d{4}/g)||[]).forEach(function(c){ if(!seen[c]){ seen[c]=1; out.push(c); } }); return out; }
+/* prefab report, "critical to undocking only": items grouped by workpack, worst first */
+function repPrefabUD(base,all){
+  var R=S.rep, ud=udList(), today=todayISO(), c=pfCounts(base), by={}, RK={B:0,R:1,O:2,U:3,I:4};
+  base.forEach(function(it){ (by[it.wp]=by[it.wp]||[]).push([it,pfInfo(it)]); });
+  var first=function(L){ var d=L.filter(function(x){ return x[0].install&&!x[1].inst; }).map(function(x){ return x[0].install; }).sort()[0]; return d||'9999'; };
+  var worst=function(L){ return Math.min.apply(null,L.map(function(x){ return RK[x[1].ef]; })); };
+  var wps=Object.keys(by).sort(function(a,b){ return worst(by[a])-worst(by[b])||cmp(first(by[a]),first(by[b]))||cmp(a,b); });
+  var nopf=ud.filter(function(w){ return !all.some(function(it){ return it.wp===w; }); });
+  var body=wps.map(function(w){
+    var L=by[w].filter(function(x){ return !R.pfhide||!x[1].inst; }).sort(function(a,b){ return RK[a[1].ef]-RK[b[1].ef]||cmp(a[0].install||'9999',b[0].install||'9999'); }), cnt={};
+    by[w].forEach(function(x){ cnt[x[1].ef]=(cnt[x[1].ef]||0)+1; });
+    var sum=['B','R','O','U','I'].filter(function(k){ return cnt[k]; }).map(function(k){ return '<span class="pfl '+k+'">'+cnt[k]+' '+esc(PF_FL[k].toLowerCase())+'</span>'; }).join(' ');
+    var f=first(by[w]);
+    return '<tr class="udh"><td colspan="2"><b>'+esc(w)+'</b> '+esc((IDX.wps[w]||{}).desc||'')+'</td><td colspan="6">'+sum+'</td><td colspan="4" class="r">'+by[w].length+(by[w].length===1?' item':' items')+' · first install '+(f==='9999'?'–':fmt(f))+'</td></tr>'+
+      L.map(function(x){ var it=x[0], i=x[1], st=i.cur, nb=st?pfNeed(it,st):null, dd=nb?diff(today,nb):null;
+        var ns=!st?'<b style="color:var(--done)">Installed</b>':esc(st)+(nb?' by '+fmt(nb):'');
+        var lt=dd===null?'':dd<0?'<span class="lt">'+(-dd)+' d late</span>':dd===0?'<span class="lt">today</span>':'in '+dd+' d';
+        return '<tr'+(i.inst?' class="pfdone"':'')+'><td><b>'+esc(it.id)+'</b></td><td class="pfd">'+esc(it.desc)+(it.dwg?'<div class="pfn">'+esc(it.dwg)+'</div>':'')+'</td>'+
+          PF_ST.map(function(s2,k){ return '<td class="c'+(k===0?' gs':'')+'">'+pfMark(pfVal(it,s2))+'</td>'; }).join('')+
+          '<td class="c">'+(pfOnCalc(it)?'<i class="pfcalc">'+fmt(pfOn(it))+'</i>':fmt(it.onsite))+'</td><td class="c"><b>'+fmt(it.install)+'</b></td><td>'+ns+'</td><td class="c">'+lt+'</td>'+
+          '<td class="pfwhy">'+pfFlagHtml(i)+(i.whyTxt?'<span class="pfn"> '+esc(i.whyTxt)+'</span>':'')+(i.note?'<div class="pfn">Note: '+esc(i.note)+'</div>':'')+'</td></tr>'; }).join(''); }).join('');
+  return '<div class="ttop"><div><div class="reye">'+esc((S.prefab&&S.prefab.source)||'Structural prefab')+'</div><h1>Prefab for undocking-critical workpacks'+(R.resp==='All'?'':' – '+esc(R.resp))+'</h1>'+
+      '<div class="rmeta">Only items in the '+ud.length+' workpacks critical to undocking · grouped by workpack, worst first · '+esc(stamp())+'</div>'+
+      '<div class="tkp"><div><b>'+c.n+'</b>items</div><div><b>'+wps.length+'</b>of '+ud.length+' workpacks</div><div class="lt"><b>'+c.B+'</b>behind</div><div><b>'+c.R+'</b>at risk</div><div><b>'+c.O+'</b>on track</div><div><b>'+c.I+'</b>installed</div><div><b>'+c.soon+'</b>install in 14 days</div></div></div>'+
+      '<div class="tlg"><div><span class="tm C">✓</span>Complete</div><div><span class="tm P">IP</span>In progress</div><div><span class="tm N"></span>Not started</div><div><span class="tm X">N/A</span>Coating not needed before install</div><div><i class="pfcalc">17 Nov</i>On site = install − 1 day (no date in tracker)</div><div><span class="tdt lt">3 d late</span>Past the need-by date for the next step</div>'+
+      '<div style="grid-column:1/-1;display:block">Status rules as in the full prefab report. The undocking-critical list is set on the Admin page.</div></div></div>'+pfTiles(base)+
+    '<h2 class="pfh">Items by workpack</h2><div class="scroll"><table class="tmx pfx pfud"><thead><tr><th>Item</th><th>Description / drawing</th>'+
+      PF_ST.map(function(st,k){ return '<th class="c grp g0'+(k===0?' gs':'')+'">'+esc(st)+'</th>'; }).join('')+'<th class="c">On site</th><th class="c">Install</th><th>Next step</th><th class="c">Late / left</th><th>Status / reason</th></tr></thead><tbody>'+
+      (body||'<tr><td colspan="12">No prefab items in these workpacks.</td></tr>')+'</tbody></table></div>'+
+    (nopf.length?'<p class="note pfnote"><b>No prefab items in:</b> '+nopf.map(esc).join(', ')+'.</p>':'')+
+    pfRunBlock(base)+pfLookBlock(base);
+}
 function pfMark(v){ return '<span class="tm '+v+'">'+(v==='C'?'✓':v==='P'?'IP':v==='X'?'N/A':'')+'</span>'; }
 function pfTiles(base){
   var today=todayISO(), soon=addDays(today,14), noI=base.filter(function(it){ return !it.install; }).length;
@@ -1822,7 +1863,7 @@ function pfLookBlock(base){
   for(var w=w0; w<=last; w=addDays(w,7)) (function(w){ var we=addDays(w,7); B.push({lab:'wk '+fmt(w),its:its.filter(function(it){ return it.install>=today&&it.install>=w&&it.install<we; })}); })(w);
   var cat=function(it){ var E=pfEff(it); return E['On site']==='C'?0:E['Coatings']==='C'?1:E['Prefab']==='C'?2:E['Prefab']==='P'?3:E['Procurement']==='C'?4:5; };
   var C=[['lk0','On site'],['lk1','Coated'],['lk2','Prefab complete'],['lk3','Prefab in progress'],['lk4','Procured only'],['lk5','Not procured']];
-  var W=Math.max(700,B.length*90),H=320,L=40,Bm=46,T=22,bw=(W-L-10)/B.length, mx=1; B.forEach(function(b){ if(b.its.length>mx) mx=b.its.length; });
+  var W=Math.max(1100,B.length*90),H=320,L=40,Bm=46,T=22,bw=(W-L-10)/B.length, mx=1; B.forEach(function(b){ if(b.its.length>mx) mx=b.its.length; });
   var top=Math.ceil(mx/5)*5, Y=function(v){ return T+(H-T-Bm)*(1-v/top); }, g='';
   for(var v=0;v<=top;v+=5) g+='<line x1="'+L+'" x2="'+(W-10)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="cg"/><text x="'+(L-6)+'" y="'+(Y(v)+4).toFixed(1)+'" class="cy">'+v+'</text>';
   B.forEach(function(b,k){ var x=L+k*bw+Math.min(10,bw*0.12), bwi=bw-2*Math.min(10,bw*0.12), y0=0, cnt=[0,0,0,0,0,0];
@@ -1938,6 +1979,13 @@ function viewAdmin(){
     '<input type="file" accept=".xlsx,.xls" data-act="pffile" style="font-size:17px">'+
     (pp?'<div class="note"><b>'+pp.items.length+' items</b> read from '+esc(pp.source)+'.'+(pp.warnings.length?'<br>'+pp.warnings.slice(0,8).map(esc).join('<br>'):'')+'</div>'+
       (LIVE?'<button class="btn wide" data-act="pfpublish">Publish prefab list</button>':'<div class="note">In demo mode the upload is read and checked but not published.</div>'):'')+'</div>';
+  if(PFd.items.length){
+    var udv=udList(), unk=udv.filter(function(w){ return !IDX.wps[w]; }), withPf=udv.filter(function(w){ return PFd.items.some(function(it){ return it.wp===w; }); }).length;
+    body+='<div class="card"><b>Critical to undocking</b><span class="note">Workpacks whose prefab must be finished before undocking. Used by the prefab report option “Critical to undocking only”. One workpack number per line. You can paste a list such as PN010-WP-5000-0001: the app keeps just the numbers.</span>'+
+      '<textarea id="udlist" class="text" rows="10" style="font-size:17px;font-family:inherit">'+esc(udv.join('\n'))+'</textarea>'+
+      '<span class="note">'+udv.length+' workpacks · '+withPf+' have prefab items'+(Array.isArray(PFd.ud)?'':' · using the starting list')+(unk.length?'<br><b style="color:var(--late)">Not in the schedule: '+unk.map(esc).join(', ')+'</b>':'')+'</span>'+
+      (LIVE?'<button class="btn wide" data-act="udsave">Save list</button>':'<div class="note">In demo mode the list is not saved.</div>')+'</div>';
+  }
   body+='<div class="card"><b>Excel export</b><span class="note">Your backup: current status of every schedule task, site item and tank item, plus the full change log and review dates.</span><button class="btn wide" data-act="export">Download Excel</button>'+
     (LIVE?'':'<span class="note">Downloads are blocked in this preview page. They work in the live app.</span>')+'</div>';
   if(!LIVE) body+=S.resetAsk?'<div class="confirm"><b>Clear all demo updates on this phone?</b><div class="row"><button class="btn" data-act="resetyes">Yes, clear</button><button class="btn ghost" data-act="resetno">Cancel</button></div></div>'
@@ -2075,10 +2123,18 @@ app.addEventListener('click',function(ev){
   if(a==='yback'){ S.view='stats'; render(); return; }
   if(a==='yaccept'){ if(!S.saving) pfAcceptSub(el.getAttribute('data-id')); return; }
   if(a==='yreject'){ api('/api/yard/close',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({id:+el.getAttribute('data-id'),state:'rejected'})}).then(function(){ toast('Rejected'); loadYard(true); }).catch(function(e){ toast(e.message); }); return; }
+  if(a==='udsave'){
+    readAdminPin(); var ta=document.getElementById('udlist'), list=udParse(ta?ta.value:'');
+    if(!list.length){ S.adminErr='No workpack numbers found. Enter one per line, like 5000-0001.'; rerender(); return; }
+    var cur=S.prefab||{items:[]}, out={}; Object.keys(cur).forEach(function(k){ out[k]=cur[k]; }); out.ud=list;
+    S.adminMsg='Saving…'; S.adminErr=''; rerender();
+    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(out)})
+      .then(function(){ return load(); }).then(function(){ index(); S.adminMsg='Critical to undocking list saved ('+list.length+' workpacks).'; rerender(); })
+      .catch(function(e){ S.adminMsg=''; S.adminErr=e.code===401?'Admin PIN not accepted.':e.message; rerender(); }); return; }
   if(a==='pfpublish'){
     readAdminPin(); var pp=S.pfParsed; if(!pp) return;
     S.adminMsg='Publishing…'; S.adminErr=''; rerender();
-    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({v:pp.v,kind:'prefab',source:pp.source,imported:pp.imported,items:pp.items})})
+    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({v:pp.v,kind:'prefab',source:pp.source,imported:pp.imported,items:pp.items,ud:udList()})})
       .then(function(){ return load(); }).then(function(){ index(); S.pfParsed=null; S.adminMsg='Prefab list published.'; rerender(); })
       .catch(function(e){ S.adminMsg=''; S.adminErr=e.code===401?'Admin PIN not accepted.':e.message; rerender(); }); return; }
   if(a==='tdisc'){ S.tdisc=el.getAttribute('data-v'); ls('tdisc',S.tdisc); rerender(); return; }
@@ -2175,6 +2231,7 @@ app.addEventListener('change',function(ev){
   if(a==='sresp2'){ S.sresp=el.value; rerender(); }
   if(a==='pflead'){ S.pflead=el.value; rerender(); }
   if(a==='pfhide'){ S.rep.pfhide=!!el.checked; rerender(); }
+  if(a==='pfud'){ S.rep.pfud=el.value==='ud'; rerender(); }
   if(a==='pfinc'){ S.pfinc=el.value; }
   if(a==='pfdays'){ S.pfdays=el.value; }
   if(a==='ysel'){ S.ysel=S.ysel||{}; S.ysel[el.getAttribute('data-k')]=!!el.checked; }
