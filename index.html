@@ -254,6 +254,22 @@ svg.chart{width:100%;height:auto;display:block;background:var(--surface);border:
 .cnt{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 8px;font-size:14px;vertical-align:2px}
 .pfx td{white-space:nowrap} .pfx td.pfd{white-space:normal;min-width:180px} .pfx td.c,.pfx th.c{text-align:center} .pfx .lt{color:var(--late);font-weight:700} .pfx .pfn{font-size:12px;color:var(--muted)}
 .pfx th.grp{white-space:nowrap;border-bottom-width:3px}
+/* coatings release view */
+.coatbar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+.coatbar label{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}.coatbar input[type=checkbox]{width:22px;height:22px}.coatbar input[type=date]{font-size:15px;padding:4px 6px}
+.ckp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin:8px 0}
+.ck{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--ink);border-radius:8px;padding:8px 10px}.ck b{display:block;font-family:var(--display);font-size:32px;line-height:1.05}.ck span{font-size:12.5px;color:var(--muted)}
+.ck.r{border-top-color:var(--late)}.ck.r b{color:var(--late)}.ck.a{border-top-color:var(--risk)}.ck.a b{color:var(--risk)}
+table.coat{table-layout:fixed}table.coat th,table.coat td,table.coat th.grp{white-space:normal;overflow-wrap:break-word}table.coat th.grp{font-size:10.5px;padding:4px 2px}table.coat .cpill,table.coat .cwait{white-space:normal;display:inline-block}.coat .cst{table-layout:auto}.coat td.pfd{min-width:160px}.coat td,.coat th{padding-left:4px;padding-right:4px}.coat tr.cwp td{background:var(--chip);border-top:2px solid var(--ink);font-size:14px;padding:6px;cursor:pointer}.ctg{display:inline-block;width:20px;color:var(--accent)}
+.cud{font-size:10px;font-weight:800;color:#fff;background:#C0392B;border-radius:4px;padding:1px 6px;margin-left:6px}
+.cwait{background:#FCEBD9;color:#7A3D00;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}.cmut{color:var(--muted)}.cok{color:var(--done)}
+.coat th.cinh{background:#FFF3D6;color:var(--ink)}.coat td.cin{background:#FFFBEF}.coat td.cin input{font-size:15px;padding:3px 4px;width:148px;border:2px solid var(--prog-line);border-radius:7px;background:#fff;max-width:160px}
+.coat td.cin input:disabled{border:1.5px dashed var(--off);background:transparent}
+.cpill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}.cpill.r{background:var(--late);color:#fff}.cpill.g{background:var(--done);color:#fff}.cpill.a{background:var(--risk);color:#fff}.cpill.n{border:1.5px dashed var(--off);color:var(--muted)}
+.coat tr.csteps td{background:var(--bg);padding:6px 8px 10px 30px}.cst{width:100%;border-collapse:collapse;font-size:13px}.cst th{font-size:10.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px;border-bottom:1px solid var(--line)}.cst td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.cst tr.clate td{color:var(--late)}
+.cpr{display:none}
+@media print{ .cpr{display:inline} .ck b{font-size:20pt} }
 /* prefab report additions */
 .pfopts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0 0 8px}.pfopts .lbl{margin:0}.pfopts select{max-width:320px}
 .pfud tr.udh td{background:var(--chip);border-top:2px solid var(--ink);font-size:14px;padding:6px}.pfud tr.udh td.r{text-align:right;color:var(--muted);font-size:12.5px}
@@ -1608,6 +1624,9 @@ function viewPfItem(){
     '<label class="lbl" for="pffc" style="margin-top:8px">Yard forecast on-site date '+chg('#forecast')+'</label>'+
     '<input id="pffc" class="text" type="date" data-act="pffc" value="'+esc(i.fc||'')+'">'+
     (i.slip>0?'<div class="pfslip">'+i.slip+(i.slip===1?' day':' days')+' after the planned on-site date ('+fmt(pfOn(it))+')</div>':'')+
+    '<label class="lbl" for="pfrel" style="margin-top:8px">Release from coatings (date the yard commits to) '+chg('#release')+'</label>'+
+    '<input id="pfrel" class="text" type="date" data-act="pfrel" value="'+esc(pfVal(it,'#release')||'')+'"'+(pfVal(it,'Coatings')==='X'?' disabled':'')+'>'+
+    (pfVal(it,'#release')?'<div class="note">Forecast on site '+fmt(addDays(pfVal(it,'#release'),1))+' · forecast install '+fmt(addDays(pfVal(it,'#release'),2))+(it.install?' · '+(function(d){ return d>0?'<b style="color:var(--late)">'+d+' d after the schedule install ('+fmt(it.install)+')</b>':d<0?(-d)+' d before the schedule install':'on the schedule install date'; })(diff(it.install,addDays(pfVal(it,'#release'),2))):'')+'</div>':'')+
     '<label class="lbl" for="pfnote" style="margin-top:8px">Note for the yard (optional) '+chg('#note')+'</label>'+
     '<input id="pfnote" class="text" type="text" maxlength="200" data-act="pfnote" value="'+esc(i.note||'')+'" placeholder="e.g. Coating slot needed this week"></article>';
   return '<header class="bar wphead"><div class="wrap">'+
@@ -1689,8 +1708,8 @@ function loadYard(force){
   api('/api/yard',{admin:true}).then(function(d){ S.yard=d; S.yardErr=''; }).catch(function(e){ if(e.code===401){ S.adminPin=''; ls('apin2',''); S.pfPinErr='Admin PIN not accepted. Enter it again.'; S.yardErr=''; } else S.yardErr=e.message; })
     .then(function(){ S.yardBusy=false; S.yardAt=Date.now(); if(S.view==='stats'||S.view==='pfyard') rerender(); });
 }
-function pfLabel(id){ var p=id.split('|'), k=p[2]||''; return k==='#forecast'?'Forecast on site':k==='#flag'?'Status':k==='#note'?'Note':k; }
-function pfValTxt(id,v){ var k=(id.split('|')[2]||''); if(k==='#forecast') return v?fmt(v):'–'; if(k==='#flag') return PF_FL[v]||'–'; if(k==='#note') return v||'–'; return {N:'Not started',P:'In progress',C:'Complete',X:'N/A'}[v]||v; }
+function pfLabel(id){ var p=id.split('|'), k=p[2]||''; return k==='#forecast'?'Forecast on site':k==='#release'?'Release from coatings':k==='#flag'?'Status':k==='#note'?'Note':k; }
+function pfValTxt(id,v){ var k=(id.split('|')[2]||''); if(k==='#release') return v?fmt(v):'–'; if(k==='#forecast') return v?fmt(v):'–'; if(k==='#flag') return PF_FL[v]||'–'; if(k==='#note') return v||'–'; return {N:'Not started',P:'In progress',C:'Complete',X:'N/A'}[v]||v; }
 function viewPfYard(){
   var Y=S.yard||{subs:[]}, pend=(Y.subs||[]).filter(function(s){ return s.state==='new'; });
   S.ysel=S.ysel||{};
@@ -1720,9 +1739,11 @@ function pfAcceptSub(sid){
 }
 function repPrefab(){
   var R=S.rep, all=pfItems(), base=all.filter(function(it){ return R.resp==='All'||it.lead===R.resp; }), ud=udList();
-  var opt='<div class="noprint pfopts"><label class="lbl" for="pfud">Items</label>'+sel('pfud','pfud',[['all','All items ('+base.length+')'],['ud','Critical to undocking only ('+base.filter(function(it){ return ud.indexOf(it.wp)>=0; }).length+')']],R.pfud?'ud':'all')+
-    '<label style="display:flex;gap:8px;align-items:center;font-size:16px;margin:6px 0"><input type="checkbox" data-act="pfhide"'+(R.pfhide?' checked':'')+' style="width:22px;height:22px">Hide installed items</label></div>';
-  if(R.pfud) return '<section class="trep">'+opt+repPrefabUD(base.filter(function(it){ return ud.indexOf(it.wp)>=0; }),all)+'</section>';
+  var mode=R.pfmode||(R.pfud?'ud':'all');
+  var opt='<div class="noprint pfopts"><label class="lbl" for="pfud">Items</label>'+sel('pfud','pfud',[['all','All items ('+base.length+')'],['ud','Critical to undocking only ('+base.filter(function(it){ return ud.indexOf(it.wp)>=0; }).length+')'],['coat','Coatings release – impact on install and undocking']],mode)+
+    (mode==='coat'?'':'<label style="display:flex;gap:8px;align-items:center;font-size:16px;margin:6px 0"><input type="checkbox" data-act="pfhide"'+(R.pfhide?' checked':'')+' style="width:22px;height:22px">Hide installed items</label>')+'</div>';
+  if(mode==='coat'){ loadPfHist(); return '<section class="trep">'+opt+repCoat(base)+'</section>'; }
+  if(mode==='ud') return '<section class="trep">'+opt+repPrefabUD(base.filter(function(it){ return ud.indexOf(it.wp)>=0; }),all)+'</section>';
   var rows=base.map(function(it){ return [it,pfInfo(it)]; }).filter(function(x){ return !R.pfhide||!x[1].inst; }).sort(pfSort), c=pfCounts(base);
   var mark=pfMark, sep=false;
   var body=rows.map(function(x){ var it=x[0], i=x[1], pre='';
@@ -1778,6 +1799,67 @@ function repPrefabUD(base,all){
     (nopf.length?'<p class="note pfnote"><b>No prefab items in:</b> '+nopf.map(esc).join(', ')+'.</p>':'')+
     pfRunBlock(base)+pfLookBlock(base);
 }
+/* prefab report, "coatings release": the yard's release-from-coatings dates against the schedule install and undocking */
+function repCoat(base){
+  var R=S.rep, ud=udList(), today=todayISO(), U=ls('undock')||'2027-02-01', cud=R.cud!==false, cpend=!!R.cpend, open=S.coatOpen||{};
+  var calc=function(it){ var E=pfEff(it), r=pfSaved(it,'#release')||'', na=E.Coatings==='X', coated=E.Coatings==='C', x={E:E,r:r,na:na};
+    x.waiting=E.Prefab==='C'&&!coated&&!na; x.pending=!coated&&!na&&E['On site']!=='C'&&E.Installed!=='C';
+    if(x.waiting){ x.since=pfDoneDate(it); x.ge=!x.since; if(!x.since) x.since=PF_TRACK0; x.wd=diff(x.since,today); }
+    if(r&&!na&&E['On site']!=='C'){ x.fon=addDays(r,1); x.fin=addDays(r,2); }
+    if(x.fin&&it.install) x.slip=diff(it.install,x.fin);
+    return x; };
+  var by={}; base.forEach(function(it){ if(cud&&ud.indexOf(it.wp)<0) return; var x=calc(it); if(cpend&&!x.pending) return; (by[it.wp||'(no WP)']=by[it.wp||'(no WP)']||[]).push([it,x]); });
+  var G=Object.keys(by).map(function(w){ var L=by[w], sl=L.map(function(p){ return p[1].slip; }).filter(function(v){ return v!=null; }), worst=sl.length?Math.max.apply(null,sl):null;
+    var first=L.map(function(p){ return p[0].install; }).filter(Boolean).sort()[0]||'';
+    var op=(IDX.byWp[w]||[]).filter(function(t){ return first&&t.start&&t.start>=first&&eff(t.id)!=='C'; }).sort(function(a,b){ return cmp(a.start,b.start); });
+    var F=L.map(function(p){ return p[1].fin; }).filter(Boolean).sort().pop()||'', ns=op.filter(function(t){ return eff(t.id)==='N'; }).map(function(t){ return t.start; }).sort()[0]||'';
+    var shift=(F&&ns)?Math.max(0,diff(ns,F)):0;
+    var steps=op.map(function(t){ var st=eff(t.id), sh=st==='N'?shift:0; return {t:t,st:st,sh:sh,fs:addDays(t.start,sh),ff:addDays(t.finish||t.start,sh)}; });
+    var pre=steps.filter(function(x){ return (x.t.finish||x.t.start)<=U; }), lastF=pre.length?pre.map(function(x){ return x.ff; }).sort().pop():'', lastP=pre.length?pre.map(function(x){ return x.t.finish||x.t.start; }).sort().pop():'';
+    var wait=L.filter(function(p){ return p[1].waiting; }).length, maxw=Math.max.apply(null,[0].concat(L.map(function(p){ return p[1].wd||0; })));
+    return {w:w,L:L,worst:worst,shift:shift,steps:steps,lastF:lastF,lastP:lastP,margin:lastF?diff(lastF,U):null,wait:wait,maxw:maxw}; });
+  G.sort(function(a,b){ return (b.worst==null?-999:b.worst)-(a.worst==null?-999:a.worst)||b.maxw-a.maxw||cmp(a.w,b.w); });
+  S.coatWps=G.map(function(g){ return g.w; });
+  var all=[].concat.apply([],G.map(function(g){ return g.L; })), waiting=all.filter(function(p){ return p[1].waiting; }), pending=all.filter(function(p){ return p[1].pending; });
+  var entered=pending.filter(function(p){ return p[1].r; }).length, sl=all.map(function(p){ return p[1].slip; }).filter(function(v){ return v!=null; }), worst=sl.length?Math.max.apply(null,sl):null;
+  var miss=G.filter(function(g){ return g.margin!=null&&g.margin<0; }).length, avgw=waiting.length?Math.round(waiting.reduce(function(a,p){ return a+p[1].wd; },0)/waiting.length):0, maxw=Math.max.apply(null,[0].concat(waiting.map(function(p){ return p[1].wd; })));
+  var ctl='<div class="noprint coatbar"><label><input type="checkbox" data-act="cud"'+(cud?' checked':'')+'>Undocking-critical workpacks only</label>'+
+    '<label><input type="checkbox" data-act="cpend"'+(cpend?' checked':'')+'>Only items not yet through coatings (incl. still in prefab)</label>'+
+    '<label>Undocking <input type="date" data-act="cundock" value="'+esc(U)+'"></label>'+
+    '<button class="btn ghost" data-act="cexp">Expand all</button><button class="btn ghost" data-act="ccol">Collapse all</button></div>';
+  var k=function(cls,v,t){ return '<div class="ck '+cls+'"><b>'+v+'</b><span>'+t+'</span></div>'; };
+  var kp='<div class="ckp">'+k('a',pending.length,'items not yet through coatings: '+waiting.length+' with prefab done and waiting, '+(pending.length-waiting.length)+' still in prefab')+
+    k('a',avgw+' d','average wait since prefab complete (longest '+maxw+' d)')+k('',entered+' / '+pending.length,'release dates entered')+
+    k('r',worst==null?'–':(worst>0?'+':'')+worst+' d','worst install slip vs schedule')+k('r',miss,'workpacks pushed past undocking ('+fmt(U)+')')+'</div>';
+  var mark=pfMark, h='';
+  G.forEach(function(g){ var o=!!open[g.w];
+    var badge=g.margin==null?'<span class="cpill n">no pre-undocking steps after install</span>':g.margin<0?'<span class="cpill r">misses undocking by '+(-g.margin)+' d</span>':g.margin<=7?'<span class="cpill a">'+g.margin+' d margin</span>':'<span class="cpill g">'+g.margin+' d margin</span>';
+    h+='<tr class="cwp" data-act="cwp" data-w="'+esc(g.w)+'"><td colspan="7"><span class="ctg noprint">'+(o?'▾':'▸')+'</span><b>'+esc(g.w)+'</b> '+esc((IDX.wps[g.w]||{}).desc||'')+(ud.indexOf(g.w)>=0?'<span class="cud">UNDOCKING</span>':'')+'</td>'+
+      '<td>'+(g.wait?'<span class="cwait">'+g.wait+' waiting · up to '+g.maxw+' d</span>':'')+'</td><td colspan="2" class="cmut">'+g.steps.length+(g.steps.length===1?' step':' steps')+' after prefab install'+(g.shift?' · <b class="lt">moved +'+g.shift+' d</b>':'')+'</td>'+
+      '<td colspan="2" class="c">'+(g.lastP?'Last pre-undock step '+fmt(g.lastP)+(g.shift?' → <b class="lt">'+fmt(g.lastF)+'</b>':''):'')+'</td><td class="c">'+badge+'</td></tr>';
+    g.L.sort(function(a,b){ return cmp(a[0].install||'9999',b[0].install||'9999'); }).forEach(function(p){ var it=p[0], x=p[1];
+      h+='<tr><td><b>'+esc(it.id)+'</b></td><td class="pfd">'+esc(it.desc)+(it.dwg?'<div class="pfn">'+esc(it.dwg)+'</div>':'')+'</td>'+PF_ST.map(function(s2,k2){ return '<td class="c'+(k2===0?' gs':'')+'">'+mark(pfVal(it,s2))+'</td>'; }).join('')+
+        '<td>'+(x.waiting?'<span class="cwait">'+(x.ge?'≥ ':'')+x.wd+' d</span> <span class="cmut">since '+fmt(x.since)+'</span>':x.E.Prefab==='C'?'<span class="cmut">✓</span>':x.E.Prefab==='P'?'<span class="cmut">in prefab</span>':'<span class="cmut">prefab not started</span>')+'</td>'+
+        '<td class="cin"><input class="noprint" type="date" data-act="crel" data-id="'+esc(it.id)+'" value="'+esc(x.r)+'"'+(x.na||S.saving?' disabled':'')+'><b class="cpr">'+(x.r?fmt(x.r):'')+'</b>'+(x.na?' <span class="cmut">N/A</span>':'')+'</td>'+
+        '<td class="c">'+(x.fon?fmt(x.fon):'–')+'</td><td class="c"><b>'+fmt(it.install)+'</b></td><td class="c">'+(x.fin?'<b>'+fmt(x.fin)+'</b>':'–')+'</td>'+
+        '<td class="c">'+(x.slip==null?'':x.slip>0?'<b class="lt">+'+x.slip+' d</b>':x.slip<0?'<b class="cok">'+x.slip+' d</b>':'<b class="cok">on time</b>')+'</td></tr>'; });
+    if(o) h+='<tr class="csteps"><td colspan="13">'+(g.steps.length?'<table class="cst"><thead><tr><th>Task ID</th><th>Schedule step after prefab install</th><th class="c">Status</th><th>Planned start</th><th>Forecast start</th><th>Planned finish</th><th>Forecast finish</th><th class="c">vs undocking</th></tr></thead><tbody>'+
+      g.steps.map(function(x){ var post=(x.t.finish||x.t.start)>U, af=!post&&x.ff>U;
+        return '<tr'+(af?' class="clate"':'')+'><td>'+esc(x.t.id)+'</td><td>'+esc(x.t.name)+'</td><td class="c">'+mark(x.st)+'</td><td>'+fmt(x.t.start)+'</td><td>'+(x.sh?'<b>'+fmt(x.fs)+'</b>':'<span class="cmut">'+(x.st==='P'?'under way':'same')+'</span>')+'</td><td>'+fmt(x.t.finish)+'</td><td>'+(x.sh?'<b>'+fmt(x.ff)+'</b>':'<span class="cmut">same</span>')+'</td>'+
+          '<td class="c">'+(post?'<span class="cmut">planned after undocking</span>':af?'<b>'+diff(U,x.ff)+' d late</b>':'<span class="cok">'+diff(x.ff,U)+' d before</span>')+'</td></tr>'; }).join('')+'</tbody></table>':'<span class="cmut">No open schedule steps on or after the first prefab install date.</span>')+'</td></tr>';
+  });
+  return '<div class="ttop"><div><div class="reye">'+esc((S.prefab&&S.prefab.source)||'Structural prefab')+'</div><h1>Coatings release – impact on install and undocking'+(R.resp==='All'?'':' – '+esc(R.resp))+'</h1>'+
+      '<div class="rmeta">'+(cud?'Undocking-critical workpacks':'All workpacks')+(cpend?' · items not yet through coatings':'')+' · undocking '+fmt(U)+' · '+esc(stamp())+'</div></div>'+
+      '<div class="tlg"><div><span class="tm C">✓</span>Complete</div><div><span class="tm P">IP</span>In progress</div><div><span class="tm N"></span>Not started</div><div><span class="tm X">N/A</span>Coating after install</div>'+
+      '<div style="grid-column:1/-1;display:block">Type the yard’s release-from-coatings date in the yellow column; it is saved straight away. Forecast on site = release + 1 day; forecast install = on site + 1 day. Click a workpack row to see its schedule steps after the prefab install.</div></div></div>'+
+    ctl+kp+'<div class="scroll"><table class="tmx pfx coat"><colgroup><col style="width:72px"><col><col style="width:46px"><col style="width:50px"><col style="width:42px"><col style="width:52px"><col style="width:42px"><col style="width:150px"><col style="width:168px"><col style="width:86px"><col style="width:86px"><col style="width:86px"><col style="width:120px"></colgroup><thead><tr><th>Item</th><th>Description / drawing</th>'+['Proc.','Prefab','Coat','On site','Inst.'].map(function(st,k2){ return '<th class="c grp g0'+(k2===0?' gs':'')+'">'+esc(st)+'</th>'; }).join('')+
+      '<th>Prefab done · waiting</th><th class="cinh">Release from coatings</th><th class="c">Forecast on site</th><th class="c">Schedule install</th><th class="c">Forecast install</th><th class="c">Slip</th></tr></thead><tbody>'+
+      (h||'<tr><td colspan="13">No items match.</td></tr>')+'</tbody></table></div>'+
+    '<p class="note pfnote">“Steps after prefab install” are the workpack’s open schedule tasks starting on or after its first prefab install date. The not-started ones cannot begin before the latest forecast install in that workpack, so they all move by that gap and keep their planned durations (simple shift, no float or resequencing). Steps already under way are not moved. “Waiting” counts days since prefab was marked complete in the app; items completed before tracking began ('+fmt(PF_TRACK0)+') show “≥”.</p>';
+}
+var PF_TRACK0='2026-11-16';
+// Date prefab was last marked complete, from the change log (loaded with the prefab history)
+function pfDoneDate(it){ var d=''; (S.pfHist||[]).forEach(function(r){ var p=String(r[1]).split('|'); if(p[1]===it.id&&p[2]==='Prefab'){ d=r[2]==='C'?isoLocal(r[0]):''; } }); return d; }
 function pfMark(v){ return '<span class="tm '+v+'">'+(v==='C'?'✓':v==='P'?'IP':v==='X'?'N/A':'')+'</span>'; }
 function pfTiles(base){
   var today=todayISO(), soon=addDays(today,14), noI=base.filter(function(it){ return !it.install; }).length;
@@ -2033,7 +2115,7 @@ function doExport(){
           trows.push(row); }); });
       X.utils.book_append_sheet(wb,X.utils.json_to_sheet(trows),k==='tanks'?'Tanks':'Pressure vessels'); });
     useTrk(keepT);
-    if(pfItems().length){ var prow=pfItems().map(function(it){ var i=pfInfo(it), r={'Item No.':it.id,'Drawing ref':it.dwg,'Description':it.desc,'WP':it.wp,'Lead':it.lead,'Planned on-site':it.onsite||'','Planned on-site used':pfOn(it),'Install date':it.install,'Yard forecast on-site':i.fc};
+    if(pfItems().length){ var prow=pfItems().map(function(it){ var i=pfInfo(it), r={'Item No.':it.id,'Drawing ref':it.dwg,'Description':it.desc,'WP':it.wp,'Lead':it.lead,'Planned on-site':it.onsite||'','Planned on-site used':pfOn(it),'Install date':it.install,'Yard forecast on-site':i.fc,'Release from coatings':pfSaved(it,'#release')||''};
         PF_ST.forEach(function(s2){ r[s2]={N:'Not Started',P:'In Progress',C:'Complete',X:'N/A'}[pfVal(it,s2)]; });
         r['Status']=PF_FL[i.ef]; r['Reason']=i.whyTxt; r['Note']=i.note; r['Last reviewed (UTC)']=i.rev?i.rev.at:''; r['Reviewed by']=i.rev?i.rev.by:''; return r; });
       X.utils.book_append_sheet(wb,X.utils.json_to_sheet(prow),'Structural prefab'); }
@@ -2073,6 +2155,9 @@ function leaveWp(){ S.pending={}; S.confirmAll=false; S.view=S.ret||(S.view==='t
 app.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]'); if(!el) return;
   var a=el.getAttribute('data-act');
+  if(a==='cwp'){ S.coatOpen=S.coatOpen||{}; var cw=el.getAttribute('data-w'); S.coatOpen[cw]=!S.coatOpen[cw]; rerender(); return; }
+  if(a==='cexp'){ S.coatOpen={}; (S.coatWps||[]).forEach(function(w){ S.coatOpen[w]=true; }); rerender(); return; }
+  if(a==='ccol'){ S.coatOpen={}; rerender(); return; }
   if(a==='pin'){ var v=document.getElementById('pin').value.trim(); if(!v) return; ls('pin',v); start(); return; }
   if(a==='who'){ S.who=true; render(); return; }
   if(a==='whoclose'){ S.who=false; render(); return; }
@@ -2231,10 +2316,18 @@ app.addEventListener('change',function(ev){
   if(a==='sresp2'){ S.sresp=el.value; rerender(); }
   if(a==='pflead'){ S.pflead=el.value; rerender(); }
   if(a==='pfhide'){ S.rep.pfhide=!!el.checked; rerender(); }
-  if(a==='pfud'){ S.rep.pfud=el.value==='ud'; rerender(); }
+  if(a==='pfud'){ S.rep.pfmode=el.value; S.rep.pfud=el.value==='ud'; rerender(); }
+  if(a==='cud'){ S.rep.cud=!!el.checked; rerender(); }
+  if(a==='cpend'){ S.rep.cpend=!!el.checked; rerender(); }
+  if(a==='cundock'){ if(el.value){ ls('undock',el.value); rerender(); } }
+  if(a==='crel'){ var ci=pfGet(el.getAttribute('data-id')); if(ci){ var ck='PF|'+ci.id+'|#release', cv=el.value||'', co=pfSaved(ci,'#release');
+      if(cv!==co){ S.saving=true; toast('Saving '+ci.id+'…');
+        sendUpdate('PF|'+ci.id,[{id:ck,s:cv,old:co}]).then(function(){ if(!LIVE) index(); S.saving=false; toast(ci.id+': release date '+(cv?'saved':'cleared')); rerender(); })
+          .catch(function(e){ S.saving=false; toast('Not saved: '+e.message); rerender(); }); } } }
   if(a==='pfinc'){ S.pfinc=el.value; }
   if(a==='pfdays'){ S.pfdays=el.value; }
   if(a==='ysel'){ S.ysel=S.ysel||{}; S.ysel[el.getAttribute('data-k')]=!!el.checked; }
+  if(a==='pfrel'){ var ri=pfGet(S.pfid); if(ri){ var rk='PF|'+ri.id+'|#release', rv=el.value||''; if(rv!==pfSaved(ri,'#release')) S.pending[rk]=rv; else delete S.pending[rk]; rerender(); } }
   if(a==='pffc'){ var fi=pfGet(S.pfid); if(fi){ var fk='PF|'+fi.id+'|#forecast', fv=el.value||''; if(fv!==pfSaved(fi,'#forecast')) S.pending[fk]=fv; else delete S.pending[fk]; rerender(); } }
   if(a==='pffile'&&el.files&&el.files[0]){
     readAdminPin(); var pf=el.files[0]; S.adminMsg='Reading '+pf.name+'…'; S.adminErr=''; S.pfParsed=null; rerender();
