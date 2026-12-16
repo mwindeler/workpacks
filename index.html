@@ -1800,6 +1800,7 @@ function repPrefabUD(base,all){
     pfRunBlock(base)+pfLookBlock(base);
 }
 /* prefab report, "coatings release": the yard's release-from-coatings dates against the schedule install and undocking */
+function coatCanEx(){ return !LIVE||!!(S.isAdmin||S.adminPin); }
 function udxList(){ return (S.prefab&&Array.isArray(S.prefab.udx))?S.prefab.udx:[]; }
 function repCoat(base){
   var udx=udxList(), R=S.rep, ud=udList(), today=todayISO(), U=ls('undock')||'2027-02-01', cud=R.cud!==false, cpend=!!R.cpend, open=S.coatOpen||{};
@@ -1844,10 +1845,10 @@ function repCoat(base){
         '<td class="cin"><input class="noprint" type="date" data-act="crel" data-id="'+esc(it.id)+'" value="'+esc(x.r)+'"'+(x.na||S.saving?' disabled':'')+'><b class="cpr">'+(x.r?fmt(x.r):'')+'</b>'+(x.na?' <span class="cmut">N/A</span>':'')+'</td>'+
         '<td class="c">'+(x.fon?fmt(x.fon):'–')+'</td><td class="c"><b>'+fmt(it.install)+'</b></td><td class="c">'+(x.fin?'<b>'+fmt(x.fin)+'</b>':'–')+'</td>'+
         '<td class="c">'+(x.slip==null?'':x.slip>0?'<b class="lt">+'+x.slip+' d</b>':x.slip<0?'<b class="cok">'+x.slip+' d</b>':'<b class="cok">on time</b>')+'</td></tr>'; });
-    if(o) h+='<tr class="csteps"><td colspan="13">'+(g.steps.length?'<table class="cst"><thead><tr><th class="c" title="Untick a step that has no bearing on undocking">Counts for undocking</th><th>Task ID</th><th>Schedule step after prefab install</th><th class="c">Status</th><th>Planned start</th><th>Forecast start</th><th>Planned finish</th><th>Forecast finish</th><th class="c">vs undocking</th></tr></thead><tbody>'+
+    if(o) h+='<tr class="csteps"><td colspan="13">'+(g.steps.length?(coatCanEx()?'':'<div class="note" style="margin:6px 0"><b>To change the “Counts for undocking” tick boxes, enter the admin PIN on the Admin page first.</b></div>')+'<table class="cst"><thead><tr><th class="c" title="Untick a step that has no bearing on undocking">Counts for undocking</th><th>Task ID</th><th>Schedule step after prefab install</th><th class="c">Status</th><th>Planned start</th><th>Forecast start</th><th>Planned finish</th><th>Forecast finish</th><th class="c">vs undocking</th></tr></thead><tbody>'+
       g.steps.map(function(x){ var post=(x.t.finish||x.t.start)>U, af=!post&&x.ff>U;
         if(x.ex) af=false;
-        return '<tr class="'+(af?'clate':'')+(x.ex?' cexr':'')+'"><td class="c"><input type="checkbox" class="cexb" data-act="cex" data-id="'+esc(x.t.id)+'"'+(x.ex?'':' checked')+(S.isAdmin&&LIVE?'':' disabled title="Admin only"')+'></td><td>'+esc(x.t.id)+'</td><td>'+esc(x.t.name)+'</td><td class="c">'+mark(x.st)+'</td><td>'+fmt(x.t.start)+'</td><td>'+(x.sh?'<b>'+fmt(x.fs)+'</b>':'<span class="cmut">'+(x.st==='P'?'under way':'same')+'</span>')+'</td><td>'+fmt(x.t.finish)+'</td><td>'+(x.sh?'<b>'+fmt(x.ff)+'</b>':'<span class="cmut">same</span>')+'</td>'+
+        return '<tr class="'+(af?'clate':'')+(x.ex?' cexr':'')+'"><td class="c"><input type="checkbox" class="cexb" data-act="cex" data-id="'+esc(x.t.id)+'"'+(x.ex?'':' checked')+(coatCanEx()?'':' disabled title="Enter the admin PIN on the Admin page to change this"')+'></td><td>'+esc(x.t.id)+'</td><td>'+esc(x.t.name)+'</td><td class="c">'+mark(x.st)+'</td><td>'+fmt(x.t.start)+'</td><td>'+(x.sh?'<b>'+fmt(x.fs)+'</b>':'<span class="cmut">'+(x.st==='P'?'under way':'same')+'</span>')+'</td><td>'+fmt(x.t.finish)+'</td><td>'+(x.sh?'<b>'+fmt(x.ff)+'</b>':'<span class="cmut">same</span>')+'</td>'+
           '<td class="c">'+(x.ex?'<span class="cmut">not counted</span>':post?'<span class="cmut">planned after undocking</span>':af?'<b>'+diff(U,x.ff)+' d late</b>':'<span class="cok">'+diff(x.ff,U)+' d before</span>')+'</td></tr>'; }).join('')+'</tbody></table>':'<span class="cmut">No open schedule steps on or after the first prefab install date.</span>')+'</td></tr>';
   });
   return '<div class="ttop"><div><div class="reye">'+esc((S.prefab&&S.prefab.source)||'Structural prefab')+'</div><h1>Coatings release – impact on install and undocking'+(R.resp==='All'?'':' – '+esc(R.resp))+'</h1>'+
@@ -2297,7 +2298,7 @@ app.addEventListener('click',function(ev){
   }
 });
 function readAdminPin(){ var el=document.getElementById('apin'); if(el) S.adminPin=el.value.trim(); }
-app.addEventListener('change',function(ev){ if(ev.target.id==='apin'&&S.isAdmin&&ev.target.value.trim()){ S.adminPin=ev.target.value.trim(); ls('apin2',S.adminPin); S.yardAt=0; } });
+app.addEventListener('change',function(ev){ if(ev.target.id==='apin'&&ev.target.value.trim()){ S.adminPin=ev.target.value.trim(); ls('apin2',S.adminPin); S.yardAt=0; } });
 app.addEventListener('input',function(ev){
   var el=ev.target; if(el.getAttribute('data-act')==='tq'){ S.tq=el.value; S.focusTq=true; rerender(); }
   if(el.getAttribute('data-act')==='sq'){ S.sq=el.value; S.focusTq=true; rerender(); }
@@ -2323,7 +2324,7 @@ app.addEventListener('change',function(ev){
   if(a==='cex'){ var tid=el.getAttribute('data-id'), cur=udxList().slice(), want=!el.checked, j=cur.indexOf(tid);
     if(want&&j<0) cur.push(tid); if(!want&&j>=0) cur.splice(j,1);
     var pf=S.prefab||{items:[]}, out={}; Object.keys(pf).forEach(function(k){ out[k]=pf[k]; }); out.udx=cur;
-    var prev=pf.udx; pf.udx=cur; rerender(); toast('Saving…');
+    var prev=pf.udx; pf.udx=cur; rerender(); if(!LIVE){ toast(tid+(want?' not counted (demo, not saved)':' counted again (demo)')); return; } toast('Saving…');
     api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(out)})
       .then(function(){ toast(tid+(want?' taken out of the undocking calculation':' counted again')); })
       .catch(function(e){ pf.udx=prev; rerender(); toast(e.code===401?'Admin PIN needed – unlock on the Admin page':'Not saved: '+e.message); }); }
