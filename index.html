@@ -267,7 +267,7 @@ table.coat{table-layout:fixed}table.coat th,table.coat td,table.coat th.grp{whit
 .coat td.cin input:disabled{border:1.5px dashed var(--off);background:transparent}
 .cpill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}.cpill.r{background:var(--late);color:#fff}.cpill.g{background:var(--done);color:#fff}.cpill.a{background:var(--risk);color:#fff}.cpill.n{border:1.5px dashed var(--off);color:var(--muted)}
 .coat tr.csteps td{background:var(--bg);padding:6px 8px 10px 30px}.cst{width:100%;border-collapse:collapse;font-size:13px}.cst th{font-size:10.5px;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px;border-bottom:1px solid var(--line)}.cst td{padding:3px 4px;border-bottom:1px solid var(--line)}
-.cst tr.clate td{color:var(--late)}
+.cst tr.clate td{color:var(--late)}.cst tr.cexr td{color:var(--off);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}.cst tr.cexr td:first-child{text-decoration:none}.cexb{width:20px;height:20px}
 .cpr{display:none}
 @media print{ .cpr{display:inline} .ck b{font-size:20pt} }
 /* prefab report additions */
@@ -1800,8 +1800,9 @@ function repPrefabUD(base,all){
     pfRunBlock(base)+pfLookBlock(base);
 }
 /* prefab report, "coatings release": the yard's release-from-coatings dates against the schedule install and undocking */
+function udxList(){ return (S.prefab&&Array.isArray(S.prefab.udx))?S.prefab.udx:[]; }
 function repCoat(base){
-  var R=S.rep, ud=udList(), today=todayISO(), U=ls('undock')||'2027-02-01', cud=R.cud!==false, cpend=!!R.cpend, open=S.coatOpen||{};
+  var udx=udxList(), R=S.rep, ud=udList(), today=todayISO(), U=ls('undock')||'2027-02-01', cud=R.cud!==false, cpend=!!R.cpend, open=S.coatOpen||{};
   var calc=function(it){ var E=pfEff(it), r=pfSaved(it,'#release')||'', na=E.Coatings==='X', coated=E.Coatings==='C', x={E:E,r:r,na:na};
     x.waiting=E.Prefab==='C'&&!coated&&!na; x.pending=!coated&&!na&&E['On site']!=='C'&&E.Installed!=='C';
     if(x.waiting){ x.since=pfDoneDate(it); x.ge=!x.since; if(!x.since) x.since=PF_TRACK0; x.wd=diff(x.since,today); }
@@ -1812,12 +1813,12 @@ function repCoat(base){
   var G=Object.keys(by).map(function(w){ var L=by[w], sl=L.map(function(p){ return p[1].slip; }).filter(function(v){ return v!=null; }), worst=sl.length?Math.max.apply(null,sl):null;
     var first=L.map(function(p){ return p[0].install; }).filter(Boolean).sort()[0]||'';
     var op=(IDX.byWp[w]||[]).filter(function(t){ return first&&t.start&&t.start>=first&&eff(t.id)!=='C'; }).sort(function(a,b){ return cmp(a.start,b.start); });
-    var F=L.map(function(p){ return p[1].fin; }).filter(Boolean).sort().pop()||'', ns=op.filter(function(t){ return eff(t.id)==='N'; }).map(function(t){ return t.start; }).sort()[0]||'';
+    var F=L.map(function(p){ return p[1].fin; }).filter(Boolean).sort().pop()||'', ns=op.filter(function(t){ return eff(t.id)==='N'&&udx.indexOf(t.id)<0; }).map(function(t){ return t.start; }).sort()[0]||'';
     var shift=(F&&ns)?Math.max(0,diff(ns,F)):0;
-    var steps=op.map(function(t){ var st=eff(t.id), sh=st==='N'?shift:0; return {t:t,st:st,sh:sh,fs:addDays(t.start,sh),ff:addDays(t.finish||t.start,sh)}; });
-    var pre=steps.filter(function(x){ return (x.t.finish||x.t.start)<=U; }), lastF=pre.length?pre.map(function(x){ return x.ff; }).sort().pop():'', lastP=pre.length?pre.map(function(x){ return x.t.finish||x.t.start; }).sort().pop():'';
+    var steps=op.map(function(t){ var st=eff(t.id), sh=st==='N'?shift:0; return {t:t,st:st,sh:sh,fs:addDays(t.start,sh),ff:addDays(t.finish||t.start,sh),ex:udx.indexOf(t.id)>=0}; });
+    var pre=steps.filter(function(x){ return !x.ex&&(x.t.finish||x.t.start)<=U; }), lastF=pre.length?pre.map(function(x){ return x.ff; }).sort().pop():'', lastP=pre.length?pre.map(function(x){ return x.t.finish||x.t.start; }).sort().pop():'';
     var wait=L.filter(function(p){ return p[1].waiting; }).length, maxw=Math.max.apply(null,[0].concat(L.map(function(p){ return p[1].wd||0; })));
-    return {w:w,L:L,worst:worst,shift:shift,steps:steps,lastF:lastF,lastP:lastP,margin:lastF?diff(lastF,U):null,wait:wait,maxw:maxw}; });
+    return {w:w,L:L,worst:worst,shift:shift,steps:steps,nex:steps.filter(function(x){ return x.ex; }).length,lastF:lastF,lastP:lastP,margin:lastF?diff(lastF,U):null,wait:wait,maxw:maxw}; });
   G.sort(function(a,b){ return (b.worst==null?-999:b.worst)-(a.worst==null?-999:a.worst)||b.maxw-a.maxw||cmp(a.w,b.w); });
   S.coatWps=G.map(function(g){ return g.w; });
   var all=[].concat.apply([],G.map(function(g){ return g.L; })), waiting=all.filter(function(p){ return p[1].waiting; }), pending=all.filter(function(p){ return p[1].pending; });
@@ -1835,7 +1836,7 @@ function repCoat(base){
   G.forEach(function(g){ var o=!!open[g.w];
     var badge=g.margin==null?'<span class="cpill n">no pre-undocking steps after install</span>':g.margin<0?'<span class="cpill r">misses undocking by '+(-g.margin)+' d</span>':g.margin<=7?'<span class="cpill a">'+g.margin+' d margin</span>':'<span class="cpill g">'+g.margin+' d margin</span>';
     h+='<tr class="cwp" data-act="cwp" data-w="'+esc(g.w)+'"><td colspan="7"><span class="ctg noprint">'+(o?'▾':'▸')+'</span><b>'+esc(g.w)+'</b> '+esc((IDX.wps[g.w]||{}).desc||'')+(ud.indexOf(g.w)>=0?'<span class="cud">UNDOCKING</span>':'')+'</td>'+
-      '<td>'+(g.wait?'<span class="cwait">'+g.wait+' waiting · up to '+g.maxw+' d</span>':'')+'</td><td colspan="2" class="cmut">'+g.steps.length+(g.steps.length===1?' step':' steps')+' after prefab install'+(g.shift?' · <b class="lt">moved +'+g.shift+' d</b>':'')+'</td>'+
+      '<td>'+(g.wait?'<span class="cwait">'+g.wait+' waiting · up to '+g.maxw+' d</span>':'')+'</td><td colspan="2" class="cmut">'+g.steps.length+(g.steps.length===1?' step':' steps')+' after prefab install'+(g.nex?' ('+g.nex+' not counted)':'')+(g.shift?' · <b class="lt">moved +'+g.shift+' d</b>':'')+'</td>'+
       '<td colspan="2" class="c">'+(g.lastP?'Last pre-undock step '+fmt(g.lastP)+(g.shift?' → <b class="lt">'+fmt(g.lastF)+'</b>':''):'')+'</td><td class="c">'+badge+'</td></tr>';
     g.L.sort(function(a,b){ return cmp(a[0].install||'9999',b[0].install||'9999'); }).forEach(function(p){ var it=p[0], x=p[1];
       h+='<tr><td><b>'+esc(it.id)+'</b></td><td class="pfd">'+esc(it.desc)+(it.dwg?'<div class="pfn">'+esc(it.dwg)+'</div>':'')+'</td>'+PF_ST.map(function(s2,k2){ return '<td class="c'+(k2===0?' gs':'')+'">'+mark(pfVal(it,s2))+'</td>'; }).join('')+
@@ -1843,10 +1844,11 @@ function repCoat(base){
         '<td class="cin"><input class="noprint" type="date" data-act="crel" data-id="'+esc(it.id)+'" value="'+esc(x.r)+'"'+(x.na||S.saving?' disabled':'')+'><b class="cpr">'+(x.r?fmt(x.r):'')+'</b>'+(x.na?' <span class="cmut">N/A</span>':'')+'</td>'+
         '<td class="c">'+(x.fon?fmt(x.fon):'–')+'</td><td class="c"><b>'+fmt(it.install)+'</b></td><td class="c">'+(x.fin?'<b>'+fmt(x.fin)+'</b>':'–')+'</td>'+
         '<td class="c">'+(x.slip==null?'':x.slip>0?'<b class="lt">+'+x.slip+' d</b>':x.slip<0?'<b class="cok">'+x.slip+' d</b>':'<b class="cok">on time</b>')+'</td></tr>'; });
-    if(o) h+='<tr class="csteps"><td colspan="13">'+(g.steps.length?'<table class="cst"><thead><tr><th>Task ID</th><th>Schedule step after prefab install</th><th class="c">Status</th><th>Planned start</th><th>Forecast start</th><th>Planned finish</th><th>Forecast finish</th><th class="c">vs undocking</th></tr></thead><tbody>'+
+    if(o) h+='<tr class="csteps"><td colspan="13">'+(g.steps.length?'<table class="cst"><thead><tr><th class="c" title="Untick a step that has no bearing on undocking">Counts for undocking</th><th>Task ID</th><th>Schedule step after prefab install</th><th class="c">Status</th><th>Planned start</th><th>Forecast start</th><th>Planned finish</th><th>Forecast finish</th><th class="c">vs undocking</th></tr></thead><tbody>'+
       g.steps.map(function(x){ var post=(x.t.finish||x.t.start)>U, af=!post&&x.ff>U;
-        return '<tr'+(af?' class="clate"':'')+'><td>'+esc(x.t.id)+'</td><td>'+esc(x.t.name)+'</td><td class="c">'+mark(x.st)+'</td><td>'+fmt(x.t.start)+'</td><td>'+(x.sh?'<b>'+fmt(x.fs)+'</b>':'<span class="cmut">'+(x.st==='P'?'under way':'same')+'</span>')+'</td><td>'+fmt(x.t.finish)+'</td><td>'+(x.sh?'<b>'+fmt(x.ff)+'</b>':'<span class="cmut">same</span>')+'</td>'+
-          '<td class="c">'+(post?'<span class="cmut">planned after undocking</span>':af?'<b>'+diff(U,x.ff)+' d late</b>':'<span class="cok">'+diff(x.ff,U)+' d before</span>')+'</td></tr>'; }).join('')+'</tbody></table>':'<span class="cmut">No open schedule steps on or after the first prefab install date.</span>')+'</td></tr>';
+        if(x.ex) af=false;
+        return '<tr class="'+(af?'clate':'')+(x.ex?' cexr':'')+'"><td class="c"><input type="checkbox" class="cexb" data-act="cex" data-id="'+esc(x.t.id)+'"'+(x.ex?'':' checked')+(S.isAdmin&&LIVE?'':' disabled title="Admin only"')+'></td><td>'+esc(x.t.id)+'</td><td>'+esc(x.t.name)+'</td><td class="c">'+mark(x.st)+'</td><td>'+fmt(x.t.start)+'</td><td>'+(x.sh?'<b>'+fmt(x.fs)+'</b>':'<span class="cmut">'+(x.st==='P'?'under way':'same')+'</span>')+'</td><td>'+fmt(x.t.finish)+'</td><td>'+(x.sh?'<b>'+fmt(x.ff)+'</b>':'<span class="cmut">same</span>')+'</td>'+
+          '<td class="c">'+(x.ex?'<span class="cmut">not counted</span>':post?'<span class="cmut">planned after undocking</span>':af?'<b>'+diff(U,x.ff)+' d late</b>':'<span class="cok">'+diff(x.ff,U)+' d before</span>')+'</td></tr>'; }).join('')+'</tbody></table>':'<span class="cmut">No open schedule steps on or after the first prefab install date.</span>')+'</td></tr>';
   });
   return '<div class="ttop"><div><div class="reye">'+esc((S.prefab&&S.prefab.source)||'Structural prefab')+'</div><h1>Coatings release – impact on install and undocking'+(R.resp==='All'?'':' – '+esc(R.resp))+'</h1>'+
       '<div class="rmeta">'+(cud?'Undocking-critical workpacks':'All workpacks')+(cpend?' · items not yet through coatings':'')+' · undocking '+fmt(U)+' · '+esc(stamp())+'</div></div>'+
@@ -1855,7 +1857,7 @@ function repCoat(base){
     ctl+kp+'<div class="scroll"><table class="tmx pfx coat"><colgroup><col style="width:72px"><col><col style="width:46px"><col style="width:50px"><col style="width:42px"><col style="width:52px"><col style="width:42px"><col style="width:150px"><col style="width:168px"><col style="width:86px"><col style="width:86px"><col style="width:86px"><col style="width:120px"></colgroup><thead><tr><th>Item</th><th>Description / drawing</th>'+['Proc.','Prefab','Coat','On site','Inst.'].map(function(st,k2){ return '<th class="c grp g0'+(k2===0?' gs':'')+'">'+esc(st)+'</th>'; }).join('')+
       '<th>Prefab done · waiting</th><th class="cinh">Release from coatings</th><th class="c">Forecast on site</th><th class="c">Schedule install</th><th class="c">Forecast install</th><th class="c">Slip</th></tr></thead><tbody>'+
       (h||'<tr><td colspan="13">No items match.</td></tr>')+'</tbody></table></div>'+
-    '<p class="note pfnote">“Steps after prefab install” are the workpack’s open schedule tasks starting on or after its first prefab install date. The not-started ones cannot begin before the latest forecast install in that workpack, so they all move by that gap and keep their planned durations (simple shift, no float or resequencing). Steps already under way are not moved. “Waiting” counts days since prefab was marked complete in the app; items completed before tracking began ('+fmt(PF_TRACK0)+') show “≥”.</p>';
+    '<p class="note pfnote">“Steps after prefab install” are the workpack’s open schedule tasks starting on or after its first prefab install date. The not-started ones cannot begin before the latest forecast install in that workpack, so they all move by that gap and keep their planned durations (simple shift, no float or resequencing). Steps already under way are not moved. Unticked steps (“not counted”) are left out of the undocking check and do not set the move. “Waiting” counts days since prefab was marked complete in the app; items completed before tracking began ('+fmt(PF_TRACK0)+') show “≥”.</p>';
 }
 var PF_TRACK0='2026-11-16';
 // Date prefab was last marked complete, from the change log (loaded with the prefab history)
@@ -2219,7 +2221,7 @@ app.addEventListener('click',function(ev){
   if(a==='pfpublish'){
     readAdminPin(); var pp=S.pfParsed; if(!pp) return;
     S.adminMsg='Publishing…'; S.adminErr=''; rerender();
-    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({v:pp.v,kind:'prefab',source:pp.source,imported:pp.imported,items:pp.items,ud:udList()})})
+    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({v:pp.v,kind:'prefab',source:pp.source,imported:pp.imported,items:pp.items,ud:udList(),udx:udxList()})})
       .then(function(){ return load(); }).then(function(){ index(); S.pfParsed=null; S.adminMsg='Prefab list published.'; rerender(); })
       .catch(function(e){ S.adminMsg=''; S.adminErr=e.code===401?'Admin PIN not accepted.':e.message; rerender(); }); return; }
   if(a==='tdisc'){ S.tdisc=el.getAttribute('data-v'); ls('tdisc',S.tdisc); rerender(); return; }
@@ -2318,6 +2320,13 @@ app.addEventListener('change',function(ev){
   if(a==='pfhide'){ S.rep.pfhide=!!el.checked; rerender(); }
   if(a==='pfud'){ S.rep.pfmode=el.value; S.rep.pfud=el.value==='ud'; rerender(); }
   if(a==='cud'){ S.rep.cud=!!el.checked; rerender(); }
+  if(a==='cex'){ var tid=el.getAttribute('data-id'), cur=udxList().slice(), want=!el.checked, j=cur.indexOf(tid);
+    if(want&&j<0) cur.push(tid); if(!want&&j>=0) cur.splice(j,1);
+    var pf=S.prefab||{items:[]}, out={}; Object.keys(pf).forEach(function(k){ out[k]=pf[k]; }); out.udx=cur;
+    var prev=pf.udx; pf.udx=cur; rerender(); toast('Saving…');
+    api('/api/prefab',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(out)})
+      .then(function(){ toast(tid+(want?' taken out of the undocking calculation':' counted again')); })
+      .catch(function(e){ pf.udx=prev; rerender(); toast(e.code===401?'Admin PIN needed – unlock on the Admin page':'Not saved: '+e.message); }); }
   if(a==='cpend'){ S.rep.cpend=!!el.checked; rerender(); }
   if(a==='cundock'){ if(el.value){ ls('undock',el.value); rerender(); } }
   if(a==='crel'){ var ci=pfGet(el.getAttribute('data-id')); if(ci){ var ck='PF|'+ci.id+'|#release', cv=el.value||'', co=pfSaved(ci,'#release');
