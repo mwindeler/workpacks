@@ -2228,9 +2228,9 @@ function laPaint(){ var L=laS(), W=laWin(), st=document.getElementById('laStage'
 function laTrayHTML(W){ var L=laS(), q=(L.q||'').toLowerCase();
   var un=laItems().filter(function(it){ return !laPl(it)&&!laDone(it); });
   var list=un.filter(function(it){ return (L.f==='all'||L.f===it.cat)&&(!q||(it.t+' '+it.wp+' '+(it.wpn||'')+' '+(it.task||'')).toLowerCase().indexOf(q)>=0); })
-    .sort(function(a,b){ return (a.sch||'9')<(b.sch||'9')?-1:(a.sch||'9')>(b.sch||'9')?1:cmp(a.wp,b.wp); });
+    ; // spreadsheet order
   var ed=laCanEdit(), dl=laItems().filter(function(it){ return laDone(it)&&(L.f==='all'||L.f===it.cat)&&(!q||(it.t+' '+it.wp+' '+(it.wpn||'')+' '+(it.task||'')).toLowerCase().indexOf(q)>=0); })
-    .sort(function(a,b){ var x=laDoneRec(a).d||'', y=laDoneRec(b).d||''; return x<y?1:x>y?-1:cmp(a.wp,b.wp); });
+    ; // spreadsheet order
   return (ed?'':'<div class="lapin"><b>View only on this device.</b> To move, tick or upload, enter the admin PIN: <input id="laPin" type="password" autocomplete="off" placeholder="Admin PIN"><button class="labtn" data-la="pin">Unlock</button>'+(L.pinErr?'<span class="laperr">'+esc(L.pinErr)+'</span>':'')+'</div>')+
    '<div class="latrh"><h3>To plan ('+un.length+')</h3><span class="lamut">'+(ed?'Drag a card onto the plan. Drag a planned card back here to take it off.':'')+'</span><div class="lasp"></div>'+
    '<input id="laQ" class="laq" data-la="q" placeholder="Search…" value="'+esc(L.q||'')+'">'+
@@ -2238,13 +2238,13 @@ function laTrayHTML(W){ var L=laS(), q=(L.q||'').toLowerCase();
    (ed?'<button class="labtn" data-la="sched" title="Put every unplanned card (not done) on its schedule start date, if that date is today or later">Place at schedule dates</button>'+
     '<label class="labtn">Upload list<input type="file" accept=".xlsx,.xls" data-la="file" hidden></label>':'')+'</div>'+
    '<div class="latrb" id="laTrayB" data-drop="tray">'+(list.length?list.map(function(it){ return laCard(it,W); }).join(''):'<div class="laempty sm">'+(un.length?'No cards match this filter.':'Every card is on the plan.')+'</div>')+
-   (dl.length?'<button class="ladoneh" data-la="doneopen">'+(L.doneOpen?'\u25BE':'\u25B8')+' Completed ('+dl.length+')<span class="lamut"> – newest first'+(L.doneOpen?'':', tap to show')+'</span></button>'+(L.doneOpen?dl.map(function(it){ return laCard(it,W); }).join(''):''):'')+'</div>'; }
+   (dl.length?'<button class="ladoneh" data-la="doneopen">'+(L.doneOpen?'\u25BE':'\u25B8')+' Completed ('+dl.length+')<span class="lamut">'+(L.doneOpen?'':' – tap to show')+'</span></button>'+(L.doneOpen?dl.map(function(it){ return laCard(it,W); }).join(''):''):'')+'</div>'; }
 /* C · week board */
 function laViewC(W){ var cols=[]; for(var m=W.w0; m<W.U; m=addDays(m,7)) cols.push(m);
   var h='<div class="laboard">', its=laItems();
   var early=its.filter(function(it){ var s=laPos(it); return s&&s<W.w0&&!laDone(it); });
   if(early.length) h+='<div class="lacol unp"><h4>Earlier – not done</h4><div class="s">Planned before this week</div><div class="cb">'+early.map(function(it){ return laCard(it,W); }).join('')+'</div></div>';
-  cols.forEach(function(m,i){ var e=addDays(m,6), wk=its.filter(function(it){ var s=laPos(it); return s&&s>=m&&s<=e&&s<W.U; }).sort(function(a,b){ return (laDone(a)?1:0)-(laDone(b)?1:0)||(laPos(a)<laPos(b)?-1:laPos(a)>laPos(b)?1:cmp(a.wp,b.wp)); });
+  cols.forEach(function(m,i){ var e=addDays(m,6), wk=its.filter(function(it){ var s=laPos(it); return s&&s>=m&&s<=e&&s<W.U; }).sort(function(a,b){ return (laDone(a)?1:0)-(laDone(b)?1:0)||(laPos(a)<laPos(b)?-1:laPos(a)>laPos(b)?1:0); });
     var open=wk.filter(function(it){ return !laDone(it); }).length, dn=its.filter(function(it){ var dr=laDoneRec(it); return dr&&dr.d>=m&&dr.d<=e; }).length, last='', body='', dh=false;
     wk.forEach(function(it){ var s=laPos(it); if(laDone(it)&&!dh){ body+='<div class="laday">Completed</div>'; dh=true; last='done'; } if(last!=='done'&&s!==last){ body+='<div class="laday">'+LA_WD[laWd(s)]+' '+fmt(s)+(laLiftsOn(s)>1?' <span class="lalift">'+laLiftsOn(s)+' lifts</span>':'')+'</div>'; last=s; }
       body+=laCard(it,W,laCanEdit()&&!laDone(it)?'<button data-la="nud" data-n="-1" data-id="'+esc(it.id)+'" title="One day earlier">◀</button><button data-la="nud" data-n="1" data-id="'+esc(it.id)+'" title="One day later">▶</button>':''); });
@@ -2252,7 +2252,7 @@ function laViewC(W){ var cols=[]; for(var m=W.w0; m<W.U; m=addDays(m,7)) cols.pu
       '<div class="labar"><span style="width:'+Math.min(100,open*8)+'%"></span></div><div class="cb" data-drop="week" data-d="'+m+'">'+body+'</div></div>'; });
   var af=its.filter(function(it){ return !laDone(it)&&laPl(it)&&laPl(it)>=W.U; });
   h+='<div class="lacol after"><h4>Undocking '+fmt(W.U)+' & after</h4><div class="s">Anything here pushes undocking</div><div class="cb" data-drop="week" data-d="'+W.U+'">'+af.map(function(it){ return laCard(it,W); }).join('')+'</div></div>';
-  var hs=laWps().map(function(w){ return [w,laHealth(w,W)]; }).sort(function(a,b){ return 'rag'.indexOf(a[1].c)-'rag'.indexOf(b[1].c)||cmp(a[0],b[0]); }), cnt={g:0,a:0,r:0};
+  var hs=laWps().map(function(w){ return [w,laHealth(w,W)]; }).sort(function(a,b){ return 'rag'.indexOf(a[1].c)-'rag'.indexOf(b[1].c); }), cnt={g:0,a:0,r:0};
   hs.forEach(function(x){ cnt[x[1].c]++; });
   h+='<div class="lahealth"><h4>Undocking health check</h4><div class="s"><b class="hcg">'+cnt.g+' on track</b> · <b class="hca">'+cnt.a+' watch</b> · <b class="hcr">'+cnt.r+' at risk</b></div><div class="hl">'+
     hs.map(function(x){ var w=x[0], it=laItems().filter(function(i){ return i.wp===w; })[0];
