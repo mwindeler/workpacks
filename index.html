@@ -2231,7 +2231,8 @@ function laTrayHTML(W){ var L=laS(), q=(L.q||'').toLowerCase();
     .sort(function(a,b){ return (a.sch||'9')<(b.sch||'9')?-1:(a.sch||'9')>(b.sch||'9')?1:cmp(a.wp,b.wp); });
   var ed=laCanEdit(), dl=laItems().filter(function(it){ return laDone(it)&&(L.f==='all'||L.f===it.cat)&&(!q||(it.t+' '+it.wp+' '+(it.wpn||'')+' '+(it.task||'')).toLowerCase().indexOf(q)>=0); })
     .sort(function(a,b){ var x=laDoneRec(a).d||'', y=laDoneRec(b).d||''; return x<y?1:x>y?-1:cmp(a.wp,b.wp); });
-  return '<div class="latrh"><h3>To plan ('+un.length+')</h3><span class="lamut">'+(ed?'Drag a card onto the plan. Drag a planned card back here to take it off.':'View only – enter the admin PIN on the Admin page to move cards.')+'</span><div class="lasp"></div>'+
+  return (ed?'':'<div class="lapin"><b>View only on this device.</b> To move, tick or upload, enter the admin PIN: <input id="laPin" type="password" autocomplete="off" placeholder="Admin PIN"><button class="labtn" data-la="pin">Unlock</button>'+(L.pinErr?'<span class="laperr">'+esc(L.pinErr)+'</span>':'')+'</div>')+
+   '<div class="latrh"><h3>To plan ('+un.length+')</h3><span class="lamut">'+(ed?'Drag a card onto the plan. Drag a planned card back here to take it off.':'')+'</span><div class="lasp"></div>'+
    '<input id="laQ" class="laq" data-la="q" placeholder="Search…" value="'+esc(L.q||'')+'">'+
    ['all'].concat(LA_CATS).map(function(c){ return '<button class="laf '+(L.f===c?'lon':'')+' cat-'+c+'" data-la="f" data-f="'+c+'">'+(c==='all'?'All':'<i></i>'+LA_CATN[c])+'</button>'; }).join('')+
    (ed?'<button class="labtn" data-la="sched" title="Put every unplanned card (not done) on its schedule start date, if that date is today or later">Place at schedule dates</button>'+
@@ -2367,6 +2368,7 @@ document.addEventListener('click',function(e){ if(S.view!=='la') return; var b=e
   if(a==='refresh'){ laLoad(); load().then(function(){ index(); laPaint(); }).catch(function(){}); return; }
   if(a==='undo'){ var u=L.undo.pop(); if(!u) return laMsg('Nothing to undo'); laMove(u,'Undone',true); return; }
   if(a==='tick'||a==='untick'){ var ti=b.getAttribute('data-id'), tit=laById(ti); laMove([{id:LA_TICK+ti,d:a==='tick'?W.T:''}],tit.t+(a==='tick'?' marked complete':' not complete')); return; }
+  if(a==='pin'){ laUnlock(); return; }
   if(a==='showdone'){ L.showDone=!L.showDone; ls('la_showdone',L.showDone); laPaint(); return; }
   if(a==='doneopen'){ L.doneOpen=!L.doneOpen; ls('la_doneopen',L.doneOpen); laPaint(); return; }
   if(a==='nud'){ var id=b.getAttribute('data-id'), nd=addDays(laPl({id:id}),+b.getAttribute('data-n')); if(nd<W.T) return laMsg('Cannot move before today'); laMove([{id:id,d:nd}],laById(id).t+' → '+fmt(nd)); return; }
@@ -2382,6 +2384,11 @@ document.addEventListener('change',function(e){ if(S.view!=='la') return; var a=
       if(!LIVE){ ls('la_demo_list',p); done(); return; }
       return api('/api/plan',{method:'POST',admin:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(done); })
     .catch(function(x){ laMsg('Could not load the list: '+(x.code===401?'admin PIN not accepted.':x.message)); }); e.target.value=''; } });
+function laUnlock(){ var L=laS(), el=document.getElementById('laPin'), v=el?el.value.trim():''; if(!v){ L.pinErr='Type the admin PIN first.'; laPaint(); return; }
+  S.adminPin=v; L.pinErr=''; laMsg('Checking the PIN…');
+  api('/api/yard',{admin:true}).then(function(){ ls('apin2',v); laPaint(); laMsg('Unlocked on this device – you can now move, tick and upload.'); })
+    .catch(function(e){ S.adminPin=''; L.pinErr=e.code===401?'That PIN was not accepted – check it and try again.':'Could not check the PIN: '+e.message; laPaint(); }); }
+document.addEventListener('keydown',function(e){ if(S.view==='la'&&e.target&&e.target.id==='laPin'&&e.key==='Enter'){ e.preventDefault(); laUnlock(); } });
 setInterval(function(){ if(S.view==='la'&&LIVE&&!laD&&!laSp&&document.visibilityState==='visible'&&laS().list&&Date.now()-(laS().at||0)>25000) laLoad(true); },5000);
 var LA_CSS='<style>'+
 '.la{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#f4f5f7;color:#16202c;font:14px/1.3 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}'+
@@ -2393,7 +2400,7 @@ var LA_CSS='<style>'+
 '.laund{font-size:11.5px;color:#c9d2dc;display:flex;flex-direction:column;gap:2px}.laund input{font:600 13px inherit;border-radius:6px;border:0;padding:3px 6px;color:#16202c;background:#fff}'+
 '.lamain{flex:1;min-height:0;display:flex;flex-direction:column}.lastage{overflow:auto;position:relative;min-height:80px}'+
 '.ladiv{height:12px;background:#dfe3e8;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none;flex:none}.ladiv span{width:60px;height:4px;border-radius:2px;background:#9aa4b0}'+
-'.latray{flex:1;min-height:0;background:#fff;display:flex;flex-direction:column}.latrh{display:flex;align-items:center;gap:7px;padding:7px 14px;flex-wrap:wrap;border-bottom:1px solid #eef1f4}.latrh h3{margin:0;font-size:15px}'+
+'.latray{flex:1;min-height:0;background:#fff;display:flex;flex-direction:column}.latrh{display:flex;align-items:center;gap:7px;padding:7px 14px;flex-wrap:wrap;border-bottom:1px solid #eef1f4}.latrh h3{margin:0;font-size:15px}.lapin{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;background:#fff4dc;border-bottom:1px solid #f0dca8;font-size:13px}.lapin input{font:14px inherit;border:1px solid #dfe3e8;border-radius:6px;padding:5px 8px;width:140px}.laperr{color:#c4302b;font-weight:600}'+
 '.laq{font:13px inherit;border:1px solid #dfe3e8;border-radius:20px;padding:4px 10px;width:150px}'+
 '.laf{border:1px solid #dfe3e8;background:#fff;border-radius:20px;padding:3px 10px;font:600 12px inherit;cursor:pointer;color:#5c6776}.laf.lon{background:#16202c;color:#fff;border-color:#16202c}.laf i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}'+
 '.latrb{flex:1;overflow:auto;padding:8px 14px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:7px;align-content:start}'+
