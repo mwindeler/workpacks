@@ -2262,9 +2262,9 @@ function laViewC(W){ var cols=[]; for(var m=W.w0; m<W.U; m=addDays(m,7)) cols.pu
 function laViewB(W){ var end=addDays(W.w1,(7-laWd(W.w1))%7), its=laItems();
   var h='<div class="lacal">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){ return '<div class="hd">'+x+'</div>'; }).join('');
   for(var d=W.w0; d<=end; d=addDays(d,1)){ var out=d>W.w1, w=laWd(d), past=d<W.T;
-    var st=its.filter(function(it){ return laPos(it)===d; }).sort(function(a,b){ return (laDone(a)?1:0)-(laDone(b)?1:0); }), cont=its.filter(function(it){ var s=laPos(it); return s&&s<d&&laEnd(it)>=d; }), nl=laLiftsOn(d);
+    var st=its.filter(function(it){ return laPos(it)===d; }).sort(function(a,b){ return (laDone(a)?1:0)-(laDone(b)?1:0); }), nl=laLiftsOn(d);
     h+='<div class="cell'+(out?' out':'')+(past?' past':'')+(w===0||w===6?' we':'')+(d===W.T?' td':'')+(d===W.U?' ud':'')+'"'+(out?'':' data-drop="day" data-d="'+d+'"')+'><div class="ldn"><b>'+(+d.slice(8))+(d.slice(8)==='01'||d===W.w0?' '+MON[+d.slice(5,7)-1]:'')+'</b>'+(d===W.U?'<span>UNDOCKING</span>':nl>1?'<span class="lalift">'+nl+' lifts</span>':'')+'</div>'+
-      st.map(function(it){ return laCard(it,W); }).join('')+cont.map(function(it){ return '<div class="cont cat-'+it.cat+'">'+esc((it.wpn||it.wp)+' – '+it.t)+'</div>'; }).join('')+'</div>'; }
+      st.map(function(it){ return laCard(it,W); }).join('')+'</div>'; }
   return h+'</div>'; }
 /* A · timeline */
 function laViewA(W){ var CW=laS().cw, LW=210, N=W.days.length, Wd=N*CW, its=laItems();
